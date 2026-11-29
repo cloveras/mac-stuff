@@ -11,7 +11,8 @@ mac-backup/
 └── snapshots/
     └── <YYYY-MM-DD-HHMMSS>/        ← 3 most recent kept
         ├── repo/                   ← plaintext copy of mac-stuff
-        └── secrets.sparseimage     ← AES-256 encrypted: SSH/git/cloud/AI creds
+        └── secrets.sparseimage     ← AES-256 encrypted: SSH/git/cloud/AI creds,
+                                       Obsidian vault, 1Password Emergency Kit
 ```
 
 Restore from **`latest/`** (newest backup). Older generations under `snapshots/`
@@ -94,9 +95,27 @@ chmod 644 ~/.ssh/*.pub ~/.ssh/known_hosts 2>/dev/null
 [ -d "$SRC/ai/mcp-auth" ]     && mkdir -p ~/.mcp-auth && rsync -a "$SRC/ai/mcp-auth/" ~/.mcp-auth/
 [ -d "$SRC/ai/codex" ]        && mkdir -p ~/.codex    && rsync -a "$SRC/ai/codex/" ~/.codex/
 [ -d "$SRC/ai/gemini" ]       && mkdir -p ~/.gemini   && rsync -a "$SRC/ai/gemini/" ~/.gemini/
+[ -d "$SRC/ai/hscli" ]        && mkdir -p ~/.hscli    && rsync -a "$SRC/ai/hscli/" ~/.hscli/
+[ -d "$SRC/ai/claude-projects" ] && mkdir -p ~/.claude/projects && rsync -a "$SRC/ai/claude-projects/" ~/.claude/projects/
+
+# --- Placepoint keys and tokens ---
+[ -d "$SRC/config/placepoint" ]     && mkdir -p ~/.config/placepoint     && rsync -a "$SRC/config/placepoint/" ~/.config/placepoint/
+[ -d "$SRC/config/placepoint-mcp" ] && mkdir -p ~/.config/placepoint-mcp && rsync -a "$SRC/config/placepoint-mcp/" ~/.config/placepoint-mcp/
+
+# --- Obsidian vault (personal notes) ---
+[ -d "$SRC/obsidian/CL" ] && rsync -a "$SRC/obsidian/CL/" ~/CL/
 
 hdiutil detach "$SRC"
 ```
+
+### 1Password
+
+`$SRC/1password/` holds your **Emergency Kit PDF** (if you saved one where the
+backup script looks). Don't copy it anywhere - just open it to read the
+**Secret Key**, then sign in to the 1Password app with your account email,
+account password, and that Secret Key. The cloud sync restores every vault.
+The local 1Password app data is **not** backed up - it's useless without
+re-auth, and re-auth rebuilds it.
 
 Test SSH:
 ```bash
@@ -108,7 +127,9 @@ ssh -T git@github.com    # expect: "Hi cloveras! You've successfully authenticat
 - Restart the Mac so trackpad/UI prefs take effect.
 - Re-auth any AI/cloud CLI that complains about a stale token
   (`gh auth login`, `az login`, `claude` re-login, etc.).
-- Set up Synology Drive so `~/.claude/CLAUDE.md` re-links (see repo `README.md`).
+- Claude Code config is linked from `~/Dev/claude-stuff` by `symlink.sh`; if that
+  clone failed, re-run `bash ~/Dev/mac-stuff/symlink.sh` once SSH works.
+- Set up Synology Drive for Cowork (see repo `README.md`).
 
 ---
 

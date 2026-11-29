@@ -48,3 +48,11 @@ eval "$(direnv hook zsh)"
 # GitHub MCP server (claude-plugins-official) reads this for its Bearer header.
 # Resolved live from the gh CLI keyring, so no token is written to disk.
 export GITHUB_PERSONAL_ACCESS_TOKEN="$(gh auth token 2>/dev/null)"
+
+# .NET: repo-pinned SDK (8.0.424 in ~/.dotnet) must win over the system 10.x for global.json repos
+export DOTNET_ROOT="$HOME/.dotnet"
+export PATH="$HOME/.dotnet:$PATH"
+
+# Claude Code: keep direnv-loaded ANTHROPIC_API_KEY (from ~/Dev/placepoint/.env) out of
+# the CLI session, so it uses the claude.ai login instead of API-key billing.
+alias claude='env -u ANTHROPIC_API_KEY claude'

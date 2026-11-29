@@ -1,3 +1,7 @@
-claudish
-clawhub
-openclaw
+@hubspot/cli
+npm
+ntn
+pnpm
+pptxgenjs
+vercel
+yarn

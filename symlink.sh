@@ -2,43 +2,48 @@
 # Symlinks dotfiles from this repo into ~/
 # Safe to re-run — skips if symlink already exists.
 
-REPO="$(dirname "$0")"
+# Absolute path: a relative dirname ("." under `bash install.sh`) made links
+# like ~/.zshrc -> ./dotfiles/.zshrc, which resolve against ~ and break.
+REPO="$(cd "$(dirname "$0")" && pwd)"
+CLAUDE_STUFF="$HOME/Dev/claude-stuff"
 
-link() {
-  local src="$REPO/dotfiles/$1"
-  local dst="$HOME/$1"
+backup_and_link() {  # <src> <dst>
+  local src="$1" dst="$2"
   if [ -e "$dst" ] && [ ! -L "$dst" ]; then
     echo "  Backing up existing $dst → $dst.bak"
     mv "$dst" "$dst.bak"
   fi
-  ln -sf "$src" "$dst"
+  ln -sfn "$src" "$dst"
   echo "  Linked $dst"
 }
+link() { backup_and_link "$REPO/dotfiles/$1" "$HOME/$1"; }
 
 echo "Symlinking dotfiles..."
 link .zshrc
+link .zshenv
 link .emacs
 
-echo "Symlinking Claude settings..."
-mkdir -p ~/.claude
-# CLAUDE.md lives in SynologyDrive so it syncs across machines.
-# The symlink makes both Claude Code (terminal) and Cowork read the same file.
-SYNOLOGY_CLAUDE="$HOME/SynologyDrive/Claude/CLAUDE.md"
-if [ -f "$SYNOLOGY_CLAUDE" ]; then
-  ln -sf "$SYNOLOGY_CLAUDE" ~/.claude/CLAUDE.md
-  echo "  Linked ~/.claude/CLAUDE.md → $SYNOLOGY_CLAUDE"
+# Claude Code config lives in the claude-stuff repo (cloned by clone-repos.sh).
+echo "Symlinking Claude Code config from $CLAUDE_STUFF..."
+if [ -d "$CLAUDE_STUFF" ]; then
+  mkdir -p ~/.claude/hooks
+  for f in CLAUDE.md settings.json models.json machines-and-sync.md agents commands skills; do
+    [ -e "$CLAUDE_STUFF/$f" ] && backup_and_link "$CLAUDE_STUFF/$f" "$HOME/.claude/$f"
+  done
+  # settings.json calls hooks by ~/.claude/hooks/<name>.sh
+  for f in "$CLAUDE_STUFF"/hooks/*.sh; do
+    ln -sf "$f" ~/.claude/hooks/
+  done
+  echo "  Linked ~/.claude/hooks/*.sh"
 else
-  echo "  WARNING: $SYNOLOGY_CLAUDE not found."
-  echo "  Set up Synology Drive and run this script again to link CLAUDE.md."
-  echo "  See README.md for Claude/Cowork setup instructions."
+  echo "  WARNING: $CLAUDE_STUFF not found (clone failed?). Re-run symlink.sh after cloning."
 fi
-link .claude/settings.json
 
-echo "Copying SSH public key..."
+echo "Copying SSH public keys..."
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
-cp "$REPO/ssh/id_rsa.pub" ~/.ssh/id_rsa.pub
-chmod 644 ~/.ssh/id_rsa.pub
-echo "  Note: add your private key (id_rsa) manually — never stored in this repo."
+cp "$REPO"/ssh/*.pub ~/.ssh/
+chmod 644 ~/.ssh/*.pub
+echo "  Note: private keys come from the encrypted USB image, never this repo."
 
 echo "Done."

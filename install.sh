@@ -57,6 +57,19 @@ restore_secrets_from_usb() {
   [ -d "$src/ai/mcp-auth" ] && { mkdir -p ~/.mcp-auth; rsync -a "$src/ai/mcp-auth/" ~/.mcp-auth/; echo "  Restored ~/.mcp-auth"; }
   [ -d "$src/ai/codex" ]    && { mkdir -p ~/.codex;    rsync -a "$src/ai/codex/" ~/.codex/; echo "  Restored ~/.codex"; }
   [ -d "$src/ai/gemini" ]   && { mkdir -p ~/.gemini;   rsync -a "$src/ai/gemini/" ~/.gemini/; echo "  Restored ~/.gemini"; }
+  [ -d "$src/ai/hscli" ]    && { mkdir -p ~/.hscli;    rsync -a "$src/ai/hscli/" ~/.hscli/; echo "  Restored ~/.hscli"; }
+  [ -d "$src/ai/claude-projects" ] && { mkdir -p ~/.claude/projects; rsync -a "$src/ai/claude-projects/" ~/.claude/projects/; echo "  Restored Claude Code memory"; }
+  # --- Placepoint keys and tokens ---
+  [ -d "$src/config/placepoint" ]     && { mkdir -p ~/.config/placepoint;     rsync -a "$src/config/placepoint/" ~/.config/placepoint/; echo "  Restored ~/.config/placepoint"; }
+  [ -d "$src/config/placepoint-mcp" ] && { mkdir -p ~/.config/placepoint-mcp; rsync -a "$src/config/placepoint-mcp/" ~/.config/placepoint-mcp/; echo "  Restored ~/.config/placepoint-mcp"; }
+  # --- Obsidian vault ---
+  [ -d "$src/obsidian/CL" ] && { mkdir -p ~/CL; rsync -a "$src/obsidian/CL/" ~/CL/; echo "  Restored ~/CL (Obsidian)"; }
+  # --- 1Password Emergency Kit: the Secret Key is needed to sign in to 1Password ---
+  if [ -d "$src/1password" ]; then
+    echo "  Opening 1Password Emergency Kit; note the Secret Key before continuing."
+    open "$src/1password/"*.pdf 2>/dev/null || true
+    read -r -p "  Press Enter when done... " _
+  fi
 
   hdiutil detach "$mnt" >/dev/null 2>&1 || true
   rmdir "$mnt" 2>/dev/null || true
@@ -108,10 +121,35 @@ while IFS= read -r pkg; do
 done < "$(dirname "$0")/npm-globals.txt"
 
 # =============================================================================
+# uv tools (Python CLIs)
+# =============================================================================
+if [ -s "$(dirname "$0")/uv-tools.txt" ]; then
+  echo "Installing uv tools..."
+  while IFS= read -r tool; do
+    [[ -z "$tool" ]] && continue
+    uv tool install "$tool" || echo "  WARNING: uv tool install $tool failed"
+  done < "$(dirname "$0")/uv-tools.txt"
+fi
+
+# =============================================================================
 # Dev folder and repos
 # =============================================================================
 echo "Cloning repos into ~/Dev..."
 bash "$(dirname "$0")/clone-repos.sh"
+
+# The USB copy of this repo has no .git (RESTORE.md copies it in plain), so
+# clone-repos.sh skips it. Attach it to GitHub; files stay as the backup left them.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+if [ ! -d "$HERE/.git" ]; then
+  echo "Connecting $HERE to GitHub..."
+  git -C "$HERE" init -q -b main
+  git -C "$HERE" remote add origin git@github.com:cloveras/mac-stuff.git
+  if git -C "$HERE" fetch -q origin main; then
+    git -C "$HERE" reset -q origin/main   # mixed: files newer in the backup show as local changes
+  else
+    echo "  WARNING: fetch failed (SSH key restored?). Run: git -C $HERE fetch origin main && git -C $HERE reset origin/main"
+  fi
+fi
 
 # =============================================================================
 # Dotfiles
