@@ -149,13 +149,13 @@ printf '%s' "$PASS" | hdiutil attach "$SPARSE" -stdinpass -nobrowse -mountpoint 
 # Extra args go to rsync (e.g. --exclude=cache/); excluded paths are also
 # removed from the image so caches copied by older runs don't eat the cap.
 secure_dir() {  # <source-dir-relative-to-home> <dest-sub> [rsync-args...]
-  local src="$HOME/$1" sub="$2"; shift 2
+  local rel="$1" sub="$2"; shift 2; local src="$HOME/$rel"
   if [ -d "$src" ]; then
     mkdir -p "$MNT/$sub"
     rsync -a --delete --delete-excluded "$@" "$src/" "$MNT/$sub/"
-    echo "  + $sub/  (from ~/$1)"
+    echo "  + $sub/  (from ~/$rel)"
   else
-    echo "  - skip (absent): ~/$1"
+    echo "  - skip (absent): ~/$rel"
   fi
 }
 # Copy a single file into <image>/<sub>/ if it exists.
