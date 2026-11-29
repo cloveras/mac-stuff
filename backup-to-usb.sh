@@ -186,7 +186,7 @@ secure_glob() {  # <dest-sub> <abs-glob> [<abs-glob> ...]
 
 echo "Copying secrets into encrypted image..."
 # --- SSH ---
-secure_dir  ".ssh" "ssh"
+secure_dir  ".ssh" "ssh" --exclude=agent/   # agent sockets cannot be copied
 # --- Git + shell identity / token-bearing rc files ---
 secure_file ".gitconfig" "git"
 secure_file ".netrc"     "git"

@@ -9,6 +9,7 @@ CLAUDE_STUFF="$HOME/Dev/claude-stuff"
 
 backup_and_link() {  # <src> <dst>
   local src="$1" dst="$2"
+  [ -e "$src" ] || { echo "  - skip (absent): $src"; return 0; }
   if [ -e "$dst" ] && [ ! -L "$dst" ]; then
     echo "  Backing up existing $dst → $dst.bak"
     mv "$dst" "$dst.bak"
