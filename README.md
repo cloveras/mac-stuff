@@ -8,11 +8,13 @@ macOS setup for a new machine.
 |---|---|
 | `Brewfile` | All Homebrew formulae, casks, and App Store apps |
 | `npm-globals.txt` | Global npm packages |
-| `dotfiles/` | `.zshrc`, `.emacs`, and Claude settings (`.claude/`), symlinked into `~/` |
-| `ssh/id_rsa.pub` | Public SSH key (private key must be added manually) |
+| `uv-tools.txt` | Python CLIs installed with `uv tool install` |
+| `dotfiles/` | `.zshrc`, `.zshenv`, `.emacs`, symlinked into `~/` |
+| `ssh/*.pub` | Public SSH keys (private keys come from the encrypted USB image) |
 | `macos-prefs.sh` | Key system preferences via `defaults write` |
 | `clone-repos.sh` | Creates `~/Dev` and clones all repos |
-| `symlink.sh` | Symlinks dotfiles into `~/` |
+| `symlink.sh` | Symlinks dotfiles into `~/`, and Claude Code config from `claude-stuff` into `~/.claude/` |
+| `backup-to-usb.sh` | Snapshots this repo + encrypted secrets to the USB drive (see `RESTORE.md`) |
 | `install.sh` | Runs everything in order |
 | `iTerm2 State.itermexport` | iTerm2 profile and settings export |
 | `notes/` | Troubleshooting notes, such as the work Mac's monitor panics |
@@ -44,9 +46,9 @@ git config --global user.name "Christian Løverås"
 git config --global user.email "cl@superelectric.net"
 ```
 
-**5. Set up Synology Drive**
+**5. Set up Synology Drive (for Cowork)**
 
-Install Synology Drive Client and sync `~/SynologyDrive/`. The Claude context files live at `~/SynologyDrive/Claude/` - `symlink.sh` will link `~/.claude/CLAUDE.md` to that file automatically. If Synology Drive isn't set up yet, the symlink step will warn you and you can re-run `symlink.sh` afterwards.
+Install Synology Drive Client and sync `~/SynologyDrive/`. Cowork reads `~/SynologyDrive/Claude/` (step 8). Claude Code no longer depends on it.
 
 **6. Run the install script**
 ```bash
@@ -56,22 +58,17 @@ bash install.sh
 This will:
 - Install Homebrew (if not already installed)
 - Install all brew packages, casks, and App Store apps from `Brewfile`
-- Install global npm packages
+- Offer to restore secrets from the USB backup (SSH, git, cloud, AI auth, Claude Code memory, Obsidian vault)
+- Install global npm packages and uv tools
 - Create `~/Dev` and clone all repos
-- Symlink dotfiles (`.zshrc`, Claude settings) into `~/` and set zsh as default shell
-- Link `~/.claude/CLAUDE.md` → `~/SynologyDrive/Claude/CLAUDE.md`
-- Copy the public SSH key to `~/.ssh/`
+- Symlink dotfiles (`.zshrc`, `.zshenv`, `.emacs`) into `~/` and set zsh as default shell
+- Link `~/.claude/{CLAUDE.md,settings.json,skills,agents,commands,hooks,...}` → `~/Dev/claude-stuff`
+- Copy the public SSH keys to `~/.ssh/`
 - Apply macOS system preferences
 
-**7. Install Claude Code slash commands**
+**7. Claude Code config**
 
-```bash
-curl -sO --output-dir ~/.claude/commands \
-  https://raw.githubusercontent.com/cloveras/claude-stuff/main/commands/prd-create.md \
-  https://raw.githubusercontent.com/cloveras/claude-stuff/main/commands/prd-search.md
-```
-
-See [claude-stuff](https://github.com/cloveras/claude-stuff) for details.
+Handled by `symlink.sh` from [claude-stuff](https://github.com/cloveras/claude-stuff). Log in with `claude` afterwards; plugins reinstall from `settings.json`.
 
 **8. Set up Cowork**
 
@@ -93,12 +90,9 @@ Claude context is split across two places:
 
 | What | Where | Purpose |
 |---|---|---|
-| Personal context + behavior rules | `~/SynologyDrive/Claude/CLAUDE.md` | Read by both Claude Code and Cowork via symlink |
-| Memory files (projects, people, etc.) | `~/SynologyDrive/Claude/memory/` | Topic-specific context Cowork reads when relevant |
-| Slash commands | `~/.claude/commands/` (from `claude-stuff`) | Reusable Claude Code workflows like `/prd-create` |
-| Claude Code settings | `dotfiles/.claude/settings.json` | Symlinked to `~/.claude/settings.json` |
-
-`~/.claude/CLAUDE.md` is a symlink to `~/SynologyDrive/Claude/CLAUDE.md`. Edit the Synology file - both tools pick up the change automatically, and Synology Drive keeps it synced across machines.
+| Claude Code CLAUDE.md, settings, skills, agents, commands, hooks | `~/Dev/claude-stuff` | Symlinked into `~/.claude/` by `symlink.sh` |
+| Claude Code memory | `~/.claude/projects/*/memory/` | Backed up in the encrypted USB image |
+| Cowork context + memory | `~/SynologyDrive/Claude/` | Cowork workspace folder |
 
 ---
 

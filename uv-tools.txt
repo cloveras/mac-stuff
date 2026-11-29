@@ -1,0 +1,3 @@
+mistral-vibe
+mlx-whisper
+nano-pdf
